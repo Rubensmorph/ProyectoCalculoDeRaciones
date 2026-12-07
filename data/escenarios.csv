@@ -1,0 +1,5 @@
+escenario_id,orden,tipo_ajuste,objetivo,valor
+S1_soya_cara,1,factor_costo,soya,1.35
+S2_sin_sorgo,1,excluir_insumo,sorgo,0
+S3_crisis,1,factor_costo,*,1.15
+S3_crisis,2,factor_presupuesto,*,0.90

@@ -1,0 +1,5 @@
+id,nombre,costo_kg,proteina_pct,energia_mcal_kg,fibra_pct,calcio_pct,fosforo_pct,incl_min_pct,incl_max_pct
+maiz,Maiz grano,6.20,8.5,3.30,2.2,0.03,0.28,0,70
+sorgo,Sorgo grano,5.40,9.0,3.20,2.5,0.03,0.30,0,60
+soya,Pasta de soya,11.80,46.0,2.90,6.0,0.30,0.65,0,35
+carbonato,Carbonato de calcio,1.90,0,0,0,38.0,0.02,0,3

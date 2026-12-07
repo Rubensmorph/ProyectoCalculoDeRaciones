@@ -1,0 +1,34 @@
+cabal-version:      2.4
+name:               motor-raciones
+version:            0.1.0.0
+synopsis:           Motor Funcional Puro de Calculo, Validacion y Simulacion de Raciones
+
+library
+  hs-source-dirs:   src
+  default-language: Haskell2010
+  exposed-modules:  Tipos, Parser, Validacion, Optimizador, Escenarios, Reporte,
+                    Motor, ReporteDatos, Serializacion
+  build-depends:    base, containers, text, aeson
+  ghc-options:      -Wall -Wincomplete-patterns
+
+executable motor-raciones
+  main-is:          Main.hs
+  hs-source-dirs:   app
+  default-language: Haskell2010
+  build-depends:    base, text, motor-raciones
+  ghc-options:      -Wall -Wincomplete-patterns
+
+executable servidor-raciones
+  main-is:          Servidor.hs
+  hs-source-dirs:   app
+  default-language: Haskell2010
+  build-depends:    base, text, bytestring, network, aeson, motor-raciones
+  ghc-options:      -Wall -Wincomplete-patterns
+
+test-suite spec
+  type:             exitcode-stdio-1.0
+  main-is:          Spec.hs
+  hs-source-dirs:   test
+  default-language: Haskell2010
+  build-depends:    base, containers, text, bytestring, aeson, QuickCheck, motor-raciones
+  ghc-options:      -Wall -Wincomplete-patterns

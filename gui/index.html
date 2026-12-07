@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motor de Raciones · Simulación de costo mínimo</title>
+<style>
+  :root {
+    --bg: #f6f3ea;
+    --surface: #fffdf7;
+    --surface-2: #efe9da;
+    --ink: #24352b;
+    --ink-2: #4d6153;
+    --muted: #7a8a7e;
+    --line: #d9d2c0;
+    --green: #2f6b45;
+    --green-strong: #1f4e31;
+    --amber: #b7791f;
+    --amber-bg: #fbf0d9;
+    --red: #9b2c2c;
+    --red-bg: #fbe9e7;
+    --radius: 10px;
+    --shadow: 0 1px 2px rgba(36, 53, 43, 0.06);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1200px 500px at 15% -10%, #e8efdf 0%, transparent 60%),
+      var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  header {
+    border-bottom: 1px solid var(--line);
+    background: rgba(255, 253, 247, 0.85);
+    backdrop-filter: blur(6px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .wrap {
+    width: min(1280px, 100% - 2rem);
+    margin-inline: auto;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 0;
+  }
+
+  .brand { display: flex; align-items: center; gap: 0.7rem; }
+
+  .brand-mark {
+    width: 2.2rem; height: 2.2rem;
+    border-radius: 8px;
+    background: var(--green);
+    color: #fff;
+    display: grid; place-items: center;
+    font-weight: 700;
+    font-size: 1.05rem;
+    letter-spacing: -0.03em;
+  }
+
+  .brand h1 { font-size: 1.05rem; margin: 0; letter-spacing: -0.01em; }
+  .brand p { margin: 0.1rem 0 0; font-size: 0.78rem; color: var(--muted); }
+
+  .conn {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    font-size: 0.78rem; color: var(--ink-2);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: 0.35rem 0.65rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--muted); }
+  .dot.on { background: #3f9b64; }
+  .dot.off { background: var(--red); }
+
+  main { padding: 1.5rem 0 3rem; }
+
+  .intro { margin-bottom: 1.25rem; max-width: 70ch; }
+  .intro h2 { margin: 0 0 0.35rem; font-size: 1.5rem; letter-spacing: -0.02em; }
+  .intro p { margin: 0; color: var(--ink-2); font-size: 0.92rem; line-height: 1.5; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(320px, 0.9fr) minmax(0, 1.35fr);
+    gap: 1.1rem;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+  .panel-head h3 { margin: 0; font-size: 0.88rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); }
+
+  .editor-body { padding: 0.9rem 1rem 1rem; }
+
+  label.field-label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    margin-bottom: 0.35rem;
+  }
+
+  select, textarea {
+    font: inherit;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    width: 100%;
+  }
+
+  select { padding: 0.5rem 0.6rem; font-size: 0.85rem; }
+
+  textarea {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.76rem;
+    line-height: 1.55;
+    padding: 0.7rem;
+    resize: vertical;
+    min-height: 25rem;
+    tab-size: 2;
+  }
+
+  textarea:focus, select:focus, button:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 1px;
+  }
+
+  .row { display: flex; gap: 0.55rem; flex-wrap: wrap; }
+  .row > * { flex: 1 1 auto; }
+  .row .grow-0 { flex: 0 0 auto; }
+
+  .actions { margin-top: 0.8rem; display: flex; gap: 0.55rem; flex-wrap: wrap; }
+
+  button {
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border-radius: 7px;
+    padding: 0.55rem 0.9rem;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 120ms ease, border-color 120ms ease, transform 60ms ease;
+  }
+  button:hover { background: var(--surface-2); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: 0.55; cursor: progress; }
+
+  button.primary {
+    background: var(--green);
+    border-color: var(--green-strong);
+    color: #fff;
+  }
+  button.primary:hover { background: var(--green-strong); }
+
+  .hint { font-size: 0.76rem; color: var(--muted); margin-top: 0.7rem; line-height: 1.45; }
+  .hint code { background: var(--surface-2); padding: 0.05rem 0.28rem; border-radius: 4px; }
+
+  .status {
+    margin-top: 0.7rem;
+    font-size: 0.8rem;
+    color: var(--ink-2);
+    min-height: 1.2rem;
+  }
+  .status.error { color: var(--red); font-weight: 600; }
+
+  .results-body { padding: 0.9rem 1rem 1.1rem; }
+
+  .empty {
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 2.4rem 1.2rem;
+    text-align: center;
+    color: var(--muted);
+  }
+  .empty strong { display: block; color: var(--ink-2); margin-bottom: 0.25rem; font-size: 0.95rem; }
+  .empty p { margin: 0; font-size: 0.82rem; }
+
+  .summary { display: flex; gap: 0.55rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+
+  .stat {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 8px;
+    padding: 0.5rem 0.7rem;
+    min-width: 6.5rem;
+  }
+  .stat b { display: block; font-size: 1.15rem; letter-spacing: -0.02em; }
+  .stat span { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .lote { border: 1px solid var(--line); border-radius: 9px; background: #fff; margin-bottom: 0.8rem; overflow: hidden; }
+  .lote-head {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem;
+    padding: 0.65rem 0.85rem;
+    border-bottom: 1px solid var(--line);
+    background: #faf7ee;
+  }
+  .lote-head h4 { margin: 0; font-size: 0.95rem; }
+  .lote-head span { font-size: 0.72rem; color: var(--muted); }
+
+  .fila { padding: 0.75rem 0.85rem; border-bottom: 1px solid #f0ebdf; }
+  .fila:last-child { border-bottom: 0; }
+
+  .fila-top { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+  .esc-name { font-weight: 700; font-size: 0.88rem; }
+  .badge {
+    font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 0.16rem 0.45rem; border-radius: 999px;
+  }
+  .badge.ok { background: #e3f1e7; color: var(--green-strong); border: 1px solid #b9d8c3; }
+  .badge.bad { background: var(--red-bg); color: var(--red); border: 1px solid #e8c4bf; }
+
+  .costs { margin-left: auto; font-size: 0.8rem; color: var(--ink-2); text-align: right; }
+  .costs b { color: var(--ink); }
+
+  .delta { font-size: 0.72rem; color: var(--muted); }
+  .delta.up { color: var(--red); }
+  .delta.down { color: var(--green); }
+
+  .mix { margin-top: 0.55rem; display: grid; gap: 0.3rem; }
+  .mix-row { display: grid; grid-template-columns: 7.5rem 1fr 3rem; align-items: center; gap: 0.5rem; font-size: 0.75rem; }
+  .mix-row .name { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar { height: 0.5rem; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--green); border-radius: 999px; }
+  .mix-row .pct { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+
+  .motivos { margin: 0.55rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
+  .motivos li {
+    font-size: 0.76rem;
+    color: var(--red);
+    background: var(--red-bg);
+    border-left: 3px solid #d38b82;
+    padding: 0.3rem 0.5rem;
+    border-radius: 0 5px 5px 0;
+  }
+
+  .footnote { margin-top: 1rem; font-size: 0.72rem; color: var(--muted); line-height: 1.5; }
+  .footnote code { background: var(--surface-2); padding: 0.05rem 0.28rem; border-radius: 4px; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    textarea { min-height: 18rem; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">MR</div>
+      <div>
+        <h1>Motor de Raciones</h1>
+        <p>Cálculo, validación y simulación de costo mínimo</p>
+      </div>
+    </div>
+    <div class="conn"><span id="connDot" class="dot"></span><span id="connText">Comprobando servicio…</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <h2>Simulación de escenarios</h2>
+    <p>Edita la solicitud JSON y ejecútala contra el núcleo puro de Haskell. El servidor responde con la ración óptima, sus costos y los motivos estructurados cuando no existe solución factible.</p>
+  </div>
+
+  <div class="layout">
+    <section class="panel" aria-labelledby="editor-title">
+      <div class="panel-head">
+        <h3 id="editor-title">Solicitud JSON</h3>
+        <button type="button" id="btnFormatear" class="grow-0">Formatear</button>
+      </div>
+      <div class="editor-body">
+        <label class="field-label" for="preset">Escenario de ejemplo</label>
+        <div class="row">
+          <select id="preset">
+            <option value="valido">Caso válido · maíz + soya</option>
+            <option value="demo">Datos del proyecto · 4 insumos</option>
+          </select>
+          <button type="button" id="btnPreset" class="grow-0">Cargar</button>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="primary" id="btnEjecutar">Ejecutar simulación</button>
+        </div>
+
+        <label class="field-label" for="json" style="margin-top:0.9rem">Petición</label>
+        <textarea id="json" spellcheck="false" aria-describedby="hint"></textarea>
+        <p class="hint" id="hint">El servidor exige una cota de búsqueda: si <code>maxNodos</code> se omite, aplica un límite seguro automáticamente.</p>
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="results-title">
+      <div class="panel-head">
+        <h3 id="results-title">Resultados</h3>
+        <span id="resumen" style="font-size:0.76rem;color:var(--muted)"></span>
+      </div>
+      <div class="results-body" id="resultados" aria-live="polite">
+        <div class="empty">
+          <strong>Aún no hay resultados</strong>
+          <p>Elige un ejemplo y pulsa «Ejecutar simulación».</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <p class="footnote">
+    API: <code>POST /simular</code> · cuerpo <code>Solicitud</code> · respuesta <code>[ReporteLote]</code>.
+    Los importes están en MXN; las fracciones de mezcla, en porcentaje del kg.
+  </p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var NUTRIENTES = { PC: "proteína", EM: "energía", FIB: "fibra", CA: "calcio", P: "fósforo" };
+
+  var PRESETS = {
+    valido: {
+      config: { pasoPct: 10, maxNodos: 100000 },
+      entrada: {
+        catalogo: [
+          {
+            id: "maiz", nombre: "Maíz grano", costoKg: 6.2,
+            aporte: { PC: 8.5, EM: 3.3, FIB: 2.2, CA: 0.03, P: 0.28 },
+            inclMin: 0.0, inclMax: 1.0
+          },
+          {
+            id: "soya", nombre: "Pasta de soya", costoKg: 11.8,
+            aporte: { PC: 46.0, EM: 2.9, FIB: 6.0, CA: 0.3, P: 0.65 },
+            inclMin: 0.0, inclMax: 1.0
+          }
+        ],
+        lotes: [
+          {
+            loteId: "T01", especie: "Porcino", etapa: "Crecimiento",
+            cabezas: 100, consumoKgCab: 1.0, dias: 30, presupuestoDia: 1000.0,
+            rangos: {
+              PC: { min: 16.0, max: 20.0 },
+              EM: { min: 3.0 },
+              FIB: { min: 3.0, max: 7.0 },
+              CA: { min: 0.1, max: 0.5 },
+              P: { min: 0.3, max: 0.6 }
+            }
+          }
+        ],
+        escenarios: [
+          {
+            id: "s1_soya_cara", descripcion: "Alza de pasta de soya",
+            ajustes: [{ tipo: "factor_costo", objetivo: "soya", valor: 1.35 }]
+          },
+          {
+            id: "s2_tope_maiz", descripcion: "Tope de maíz al 55 %",
+            ajustes: [{ tipo: "tope_inclusion", objetivo: "maiz", valor: 55 }]
+          }
+        ]
+      }
+    },
+    demo: {
+      config: { pasoPct: 5, maxNodos: 200000 },
+      entrada: {
+        catalogo: [
+          {
+            id: "maiz", nombre: "Maíz grano", costoKg: 6.2,
+            aporte: { PC: 8.5, EM: 3.3, FIB: 2.2, CA: 0.03, P: 0.28 },
+            inclMin: 0.0, inclMax: 0.70
+          },
+          {
+            id: "sorgo", nombre: "Sorgo grano", costoKg: 5.4,
+            aporte: { PC: 9.0, EM: 3.2, FIB: 2.5, CA: 0.03, P: 0.30 },
+            inclMin: 0.0, inclMax: 0.60
+          },
+          {
+            id: "soya", nombre: "Pasta de soya", costoKg: 11.8,
+            aporte: { PC: 46.0, EM: 2.9, FIB: 6.0, CA: 0.30, P: 0.65 },
+            inclMin: 0.0, inclMax: 0.35
+          },
+          {
+            id: "carbonato", nombre: "Carbonato de calcio", costoKg: 1.9,
+            aporte: { PC: 0.0, EM: 0.0, FIB: 0.0, CA: 38.0, P: 0.02 },
+            inclMin: 0.0, inclMax: 0.03
+          }
+        ],
+        lotes: [
+          {
+            loteId: "L01", especie: "Porcino", etapa: "Crecimiento",
+            cabezas: 120, consumoKgCab: 2.4, dias: 60, presupuestoDia: 2300.0,
+            rangos: {
+              PC: { min: 16.0, max: 20.0 },
+              EM: { min: 3.1 },
+              FIB: { min: 3.0, max: 7.0 },
+              CA: { min: 0.6, max: 1.0 },
+              P: { min: 0.45, max: 0.8 }
+            }
+          },
+          {
+            loteId: "L02", especie: "Bovino", etapa: "Engorda",
+            cabezas: 40, consumoKgCab: 9.5, dias: 90, presupuestoDia: 3500.0,
+            rangos: {
+              PC: { min: 12.0 },
+              EM: { min: 2.8 },
+              FIB: { min: 8.0, max: 18.0 },
+              CA: { min: 0.4, max: 0.9 },
+              P: { min: 0.3, max: 0.6 }
+            }
+          }
+        ],
+        escenarios: [
+          {
+            id: "S1_soya_cara", descripcion: "Alza de soya 35 %",
+            ajustes: [{ tipo: "factor_costo", objetivo: "soya", valor: 1.35 }]
+          },
+          {
+            id: "S2_sin_sorgo", descripcion: "Excluir sorgo",
+            ajustes: [{ tipo: "excluir_insumo", objetivo: "sorgo" }]
+          },
+          {
+            id: "S3_crisis", descripcion: "Inflación 15 % y recorte de presupuesto 10 %",
+            ajustes: [
+              { tipo: "factor_costo", objetivo: "*", valor: 1.15 },
+              { tipo: "factor_presupuesto", objetivo: "*", valor: 0.9 }
+            ]
+          }
+        ]
+      }
+    }
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var jsonArea = $("json");
+  var statusEl = $("status");
+  var resultados = $("resultados");
+  var resumen = $("resumen");
+  var btnEjecutar = $("btnEjecutar");
+
+  var money = new Intl.NumberFormat("es-MX", {
+    style: "currency", currency: "MXN", maximumFractionDigits: 2
+  });
+
+  function endpoint() {
+    return location.protocol === "file:"
+      ? "http://localhost:8080/simular"
+      : "/simular";
+  }
+
+  function cargarPreset(nombre) {
+    var p = PRESETS[nombre] || PRESETS.valido;
+    jsonArea.value = JSON.stringify(p, null, 2);
+    setStatus("", false);
+  }
+
+  function setStatus(texto, esError) {
+    statusEl.textContent = texto;
+    statusEl.className = "status" + (esError ? " error" : "");
+  }
+
+  function formatear() {
+    try {
+      var obj = JSON.parse(jsonArea.value);
+      jsonArea.value = JSON.stringify(obj, null, 2);
+      setStatus("JSON válido.", false);
+    } catch (e) {
+      setStatus("JSON inválido: " + e.message, true);
+    }
+  }
+
+  function el(tag, clase, texto) {
+    var node = document.createElement(tag);
+    if (clase) node.className = clase;
+    if (texto !== undefined && texto !== null) node.textContent = texto;
+    return node;
+  }
+
+  function nombreNutriente(codigo) {
+    return NUTRIENTES[codigo] || String(codigo || "").toLowerCase();
+  }
+
+  function numero(v) {
+    return typeof v === "number" ? v.toFixed(2) : "—";
+  }
+
+  function motivoTexto(m) {
+    switch (m.tipo) {
+      case "deficit_nutricional":
+        return "Déficit de " + nombreNutriente(m.nutriente) + ": mínimo " +
+          numero(m.minimo) + ", aportado " + numero(m.aportado) + ".";
+      case "exceso_nutricional":
+        return "Exceso de " + nombreNutriente(m.nutriente) + ": máximo " +
+          numero(m.maximo) + ", aportado " + numero(m.aportado) + ".";
+      case "inclusion_sobre_maximo":
+        return "Inclusión de " + m.insumo + " sobre el máximo: " +
+          numero(m.maximo * 100) + " %, usado " + numero(m.usado * 100) + " %.";
+      case "inclusion_bajo_minimo":
+        return "Inclusión de " + m.insumo + " bajo el mínimo: " +
+          numero(m.minimo * 100) + " %, usado " + numero(m.usado * 100) + " %.";
+      case "suma_fracciones_invalida":
+        return "La suma de fracciones no es 100 %: " + numero(m.suma) + ".";
+      case "insumo_desconocido":
+        return "Insumo desconocido: " + m.insumo + ".";
+      case "sobrecosto_presupuesto":
+        return "Sobrecosto: presupuesto " + money.format(m.presupuesto) +
+          "/día frente a un costo de " + money.format(m.costo) + "/día.";
+      case "capacidad_insuficiente":
+        return "Capacidad insuficiente: la suma de máximos es " +
+          numero(m.suma_maximos * 100) + " %.";
+      case "minimos_incompatibles":
+        return "Mínimos incompatibles: la suma de mínimos es " +
+          numero(m.suma_minimos * 100) + " %.";
+      default:
+        return "Restricción no satisfecha (" + (m.tipo || "desconocida") + ").";
+    }
+  }
+
+  function renderFila(fila) {
+    var cont = el("div", "fila");
+
+    var top = el("div", "fila-top");
+    top.appendChild(el("span", "esc-name", fila.escenario));
+    var ok = fila.estado === "valida";
+    top.appendChild(el("span", "badge " + (ok ? "ok" : "bad"), ok ? "válida" : "infactible"));
+
+    if (ok) {
+      var costs = el("div", "costs");
+      var kg = el("span", null, money.format(fila.costoKg) + "/kg · ");
+      var dia = el("b", null, money.format(fila.costoLoteDia) + "/día");
+      costs.appendChild(kg);
+      costs.appendChild(dia);
+      if (typeof fila.deltaVsBase === "number" && Math.abs(fila.deltaVsBase) > 1e-9) {
+        var d = fila.deltaVsBase;
+        var cls = d > 0 ? "delta up" : "delta down";
+        var signo = d > 0 ? "+" : "";
+        var delta = el("div", cls, signo + money.format(d) + " vs base");
+        costs.appendChild(delta);
+      }
+      top.appendChild(costs);
+    }
+    cont.appendChild(top);
+
+    if (ok && fila.mezcla && fila.mezcla.length) {
+      var mix = el("div", "mix");
+      fila.mezcla.forEach(function (par) {
+        var row = el("div", "mix-row");
+        row.appendChild(el("span", "name", par.insumo));
+        var bar = el("div", "bar");
+        var fill = el("i");
+        fill.style.width = Math.max(0, Math.min(100, par.fraccion * 100)) + "%";
+        bar.appendChild(fill);
+        row.appendChild(bar);
+        row.appendChild(el("span", "pct", (par.fraccion * 100).toFixed(0) + " %"));
+        mix.appendChild(row);
+      });
+      cont.appendChild(mix);
+    }
+
+    if (fila.motivos && fila.motivos.length) {
+      var ul = el("ul", "motivos");
+      fila.motivos.forEach(function (m) {
+        ul.appendChild(el("li", null, motivoTexto(m)));
+      });
+      cont.appendChild(ul);
+    }
+
+    return cont;
+  }
+
+  function renderReportes(reportes) {
+    resultados.textContent = "";
+    resumen.textContent = "";
+
+    if (!Array.isArray(reportes) || reportes.length === 0) {
+      var vacio = el("div", "empty");
+      vacio.appendChild(el("strong", null, "Sin resultados"));
+      vacio.appendChild(el("p", null, "La respuesta no contiene lotes para mostrar."));
+      resultados.appendChild(vacio);
+      return;
+    }
+
+    var totalFilas = 0, validas = 0, infactibles = 0;
+    reportes.forEach(function (lote) {
+      (lote.filas || []).forEach(function (f) {
+        totalFilas += 1;
+        if (f.estado === "valida") validas += 1; else infactibles += 1;
+      });
+    });
+
+    var stats = el("div", "summary");
+    [[reportes.length, "lotes"], [totalFilas, "escenarios"], [validas, "válidas"], [infactibles, "infactibles"]]
+      .forEach(function (t) {
+        var s = el("div", "stat");
+        s.appendChild(el("b", null, String(t[0])));
+        s.appendChild(el("span", null, t[1]));
+        stats.appendChild(s);
+      });
+    resultados.appendChild(stats);
+    resumen.textContent = reportes.length + " lote(s)";
+
+    reportes.forEach(function (lote) {
+      var card = el("article", "lote");
+      var head = el("div", "lote-head");
+      head.appendChild(el("h4", null, "Lote " + lote.lote));
+      head.appendChild(el("span", null, (lote.filas || []).length + " escenario(s)"));
+      card.appendChild(head);
+      (lote.filas || []).forEach(function (f) {
+        card.appendChild(renderFila(f));
+      });
+      resultados.appendChild(card);
+    });
+  }
+
+  function ejecutar() {
+    var cuerpo;
+    try {
+      cuerpo = JSON.parse(jsonArea.value);
+    } catch (e) {
+      setStatus("JSON inválido: " + e.message, true);
+      return;
+    }
+
+    btnEjecutar.disabled = true;
+    setStatus("Calculando la ración de costo mínimo…", false);
+    resultados.setAttribute("aria-busy", "true");
+
+    fetch(endpoint(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cuerpo)
+    })
+      .then(function (res) {
+        return res.text().then(function (texto) {
+          return { ok: res.ok, status: res.status, texto: texto };
+        });
+      })
+      .then(function (r) {
+        var datos;
+        try {
+          datos = JSON.parse(r.texto);
+        } catch (e) {
+          throw new Error("respuesta no es JSON (HTTP " + r.status + ")");
+        }
+        if (!r.ok) {
+          throw new Error(datos.error || ("HTTP " + r.status));
+        }
+        renderReportes(datos);
+        var infactibles = 0, validas = 0;
+        datos.forEach(function (l) {
+          (l.filas || []).forEach(function (f) {
+            if (f.estado === "valida") validas += 1; else infactibles += 1;
+          });
+        });
+        setStatus("Listo: " + validas + " ración(es) válida(s), " +
+          infactibles + " infactible(s).", false);
+        marcarConexion(true);
+      })
+      .catch(function (e) {
+        setStatus("No se pudo ejecutar: " + e.message, true);
+        marcarConexion(false);
+      })
+      .finally(function () {
+        btnEjecutar.disabled = false;
+        resultados.removeAttribute("aria-busy");
+      });
+  }
+
+  function marcarConexion(on) {
+    var dot = $("connDot");
+    var txt = $("connText");
+    dot.className = "dot " + (on ? "on" : "off");
+    txt.textContent = on ? "Servicio conectado" : "Servicio no disponible";
+  }
+
+  $("btnPreset").addEventListener("click", function () {
+    cargarPreset($("preset").value);
+  });
+  $("preset").addEventListener("change", function () {
+    cargarPreset($("preset").value);
+  });
+  $("btnFormatear").addEventListener("click", formatear);
+  btnEjecutar.addEventListener("click", ejecutar);
+  jsonArea.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      ejecutar();
+    }
+  });
+
+  cargarPreset("valido");
+
+  fetch(endpoint().replace("/simular", "/"), { method: "GET" })
+    .then(function () { marcarConexion(true); })
+    .catch(function () { marcarConexion(false); });
+})();
+</script>
+</body>
+</html>
